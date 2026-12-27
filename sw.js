@@ -1,5 +1,5 @@
 /* Average — offline app shell. Bump VERSION when the app files change. */
-const VERSION = 'average-shell-v3';
+const VERSION = 'average-shell-v4';
 const SHELL = [
   './',
   './index.html',
