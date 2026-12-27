@@ -13,8 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="Average">
 
 <title>Average</title>
+<script>window.addEventListener('error',function(){var o=document.getElementById('out');if(o&&!o.querySelector('.card'))o.innerHTML='<p style="text-align:center;font-weight:800;padding:20px;line-height:1.9;color:var(--main)">الصفحة مش شغالة على المتصفح ده.<br>افتحوا اللينك من سفاري أو كروم.</p>'})</script>
 <meta name="claude:search" content="حاسبة عربية سريعة لمتوسط درجات طالب واحد. تكتب مجموع الأسابيع ودرجتى امتحانى الشهرين فيظهر المتوسط والمجموع الكلى حسب الدرجات العظمى المختارة.">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Poppins:wght@800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Poppins:wght@800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#eef7fd;--card:#fff;--ink:#1f1b33;--mute:#1f6387;--line:#b7d9ee;--main:#b8336a;--field:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 :root[data-mode=dark]{color-scheme:dark;--bg:#1e1b2e;--card:#2a2640;--ink:#f7f3ff;--mute:#d0f4e0;--line:#4b4468;--main:#ff99c8;--field:#2a2640}
@@ -64,14 +66,14 @@ button{cursor:pointer;border:0;border-radius:999px;font-weight:800;color:#1f1b33
 <div class="row" id="installRow" hidden><button type="button" id="install"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 17.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/></svg><span>ثبت التطبيق على الموبايل</span></button></div>
 <div id="iosTip" hidden><div class="tip" role="dialog" aria-modal="true" aria-labelledby="iosTipTitle"><h3 id="iosTipTitle">تثبيت التطبيق على الآيفون</h3><ol id="iosTipList"><li>دوسوا على زرار المشاركة في سفاري (المربع اللي فيه سهم لفوق).</li><li>اختاروا «إضافة إلى الشاشة الرئيسية».</li><li>دوسوا «إضافة».</li></ol><p id="iosTipNote">بعد كده افتحوا التطبيق من أيقونة Average على الشاشة الرئيسية، وهيفتح على طول من غير شريط المتصفح.</p><button type="button" id="iosTipOk">تمام</button></div></div>
 
-<section id="out"></section>
+<section id="out"><p id="boot" style="text-align:center;font-weight:800;padding:20px;line-height:1.9;color:var(--mute)">لو الصفحة فضلت فاضية، افتحوا اللينك من سفاري أو كروم.</p></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const up=x=>Math.floor(x+.5+1e-9),show=x=>x===null?'':x;
 const num=x=>x==='غ'?0:+x;
 const el=(t,x)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;return e};
-const blankQ=()=>Object.fromEntries(['cl','hw','at','as','ex'].map(k=>[k,{list:'',sum:'',n:k==='ex'?'2':''}]));
+const blankQ=()=>{const o={};['cl','hw','at','as','ex'].forEach(k=>{o[k]={list:'',sum:'',n:k==='ex'?'2':''}});return o};
 let q=blankQ();
 const latin=t=>t.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.');
 const parts=t=>latin(t).split(/[\s+,،]+/).filter(Boolean);
@@ -83,7 +85,7 @@ function qavg(o,max){
  if(!(sum>=0&&sum<=max*n))return {sum,err:'المجموع أكبر من المسموح أو غير صحيح'};
  return {sum,avg:up(sum/n)}}
 let M={hw:5,cl:5,at:5,as:10,ex:15,prep:false};
-try{M={...M,...JSON.parse(localStorage.getItem('maxes'))}}catch(e){}
+try{M=Object.assign({},M,JSON.parse(localStorage.getItem('maxes')))}catch(e){}
 function renderQuick(){
  if(M.as!==20)M.as=10;
  const P=!!M.prep;
@@ -104,15 +106,15 @@ function renderQuick(){
   const list=field('أكتب الدرجات بينها مسافة أو +',o.list,'text'),sum=field('أو المجموع',o.sum,'decimal'),n=field('العدد',o.n,'numeric');
   if(!auto){o.n='2';n.value=parts(o.list).length||'';n.readOnly=true}
   w.append(out);
-  const calcBox=()=>{const r=qavg(o,max);if(parts(o.list).length)sum.value=r.sum===undefined?'':r.sum;sum.readOnly=!!parts(o.list).length;const m=add?2*max:max,v=r.err?null:add?r.sum??null:r.avg??null;const sq=(n,cap)=>{const d=el('div'),b=el('b',n===null?'—':n);b.className='sq';d.append(el('small',(cap||'المتوسط')+' :'),b);return d};
-   if(r.err)out.replaceChildren(el('p',r.err));else if(add)out.replaceChildren(sq(v,'مجموع الشهرين'));else out.replaceChildren(sq(v));return [v,m]};
+  const calcBox=()=>{const r=qavg(o,max);if(parts(o.list).length)sum.value=r.sum===undefined?'':r.sum;sum.readOnly=!!parts(o.list).length;const m=add?2*max:max,v=r.err?null:add?(r.sum===undefined?null:r.sum):(r.avg===undefined?null:r.avg);const sq=(n,cap)=>{const d=el('div'),b=el('b',n===null?'—':n);b.className='sq';d.append(el('small',(cap||'المتوسط')+' :'),b);return d};
+   const setOut=n=>{while(out.firstChild)out.removeChild(out.firstChild);out.append(n)};if(r.err)setOut(el('p',r.err));else if(add)setOut(sq(v,'مجموع الشهرين'));else setOut(sq(v));return [v,m]};
   list.oninput=()=>{o.list=list.value;const c=parts(o.list).length;if(!auto)n.value=c||'';if(auto&&c){o.n=String(c);n.value=c}if(!c){o.sum='';sum.value='';if(auto){o.n='';n.value=''}}update()};
   sum.oninput=()=>{o.sum=sum.value;update()};n.oninput=()=>{o.n=n.value;update()};
   boxes.push(calcBox);return w};
  const all=[box(q.cl,'الحصة',M.cl,true),box(q.hw,'الواجب',M.hw,true),box(q.at,'المواظبة والسلوك',M.at,true),box(q.as,'التقييمات',M.as,true),box(q.ex,'امتحانات الشهر',M.ex,false,P)];
  if(P){all.shift();boxes.shift()}
  const clear=el('button','مسح وبدء طالب جديد');clear.type='button';clear.onclick=()=>{q=blankQ();render()};
- $('out').replaceChildren(opts,...all,total,clear);update()}
+ const kids=[opts].concat(all,[total,clear]),host=$('out');while(host.firstChild)host.removeChild(host.firstChild);kids.forEach(n=>host.append(n));update()}
 function render(){renderQuick()}
 function theme(m){document.documentElement.dataset.mode=m;$('mode').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(m==='dark'?'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/>')+'</svg>';$('mode').setAttribute('aria-label',m==='dark'?'الوضع النهارى':'الوضع الليلى')}
 let mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
@@ -143,8 +145,9 @@ render();
  const isInApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|Twitter/i.test(navigator.userAgent);
  btn.onclick=async()=>{
   if(deferred){const p=deferred;deferred=null;try{const c=await p.prompt();const u=await p.userChoice;if(u&&u.outcome==='accepted')hide()}catch(e){}return}
+  if(isInApp&&isIOS()){setTip('افتحوا اللينك في سفاري الأول',['دوسوا على زرار المشاركة أو النقط التلاتة فوق.','اختاروا «فتح في سفاري» أو «Open in Safari».','بعدها من سفاري: زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».'],'جوه فيسبوك وانستجرام مينفعش يتثبت على الشاشة الرئيسية، لازم في سفاري الأول. الحسبة نفسها شغالة من غير تثبيت.');return}
+  if(isInApp){setTip('افتحوا التطبيق في المتصفح الأول',['دوسوا على النقط التلاتة فوق، أو على زرار المشاركة.','اختاروا «افتح في المتصفح» أو «Open in Chrome».','وبعدها ارجعوا دوسوا على زرار التثبيت تاني.'],'التثبيت مبيشتغلش جوه تطبيقات زي فيسبوك وانستجرام والواتس، لكن الحسبة شغالة عادي.');return}
   if(isIOS()){setTip('تثبيت التطبيق على الآيفون',['دوسوا على زرار المشاركة في سفاري (المربع اللي فيه سهم لفوق).','اختاروا «إضافة إلى الشاشة الرئيسية».','دوسوا «إضافة».'],'بعد كده افتحوا التطبيق من أيقونة Average على الشاشة الرئيسية، وهيفتح على طول من غير شريط المتصفح.');return}
-  if(isInApp){setTip('افتحوا التطبيق في كروم الأول',['دوسوا على النقط التلاتة فوق، أو على زرار المشاركة.','اختاروا «افتح في المتصفح» أو «Open in Chrome».','وبعدها ارجعوا دوسوا على زرار التثبيت تاني.'],'التثبيت مبيشتغلش جوه تطبيقات زي فيسبوك وانستجرام والواتس.');return}
   setTip('تثبيت التطبيق على الموبايل',['من قائمة النقط التلاتة فوق في كروم، اختاروا «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».','دوسوا «تثبيت».'],'وبعدها هتلاقوا أيقونة Average على شاشة الموبايل، وتفتحوها على طول من غير متصفح.');
  };
  // keep the browser/status-bar colour in step with the app's own day/night switch
@@ -152,7 +155,7 @@ render();
  const paint=()=>{if(meta)meta.setAttribute('content',document.documentElement.dataset.mode==='dark'?'#1e1b2e':'#eef7fd')};
  try{new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-mode']})}catch(e){}
  paint();
- if('serviceWorker' in navigator){
+ if('serviceWorker' in navigator&&!isInApp){
   const reg=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(document.readyState==='complete')reg();else addEventListener('load',reg);
  }
