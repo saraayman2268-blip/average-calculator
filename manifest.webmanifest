@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "Average",
+  "short_name": "Average",
+  "description": "حاسبة عربية سريعة لمتوسط درجات طالب واحد. تكتب مجموع الأسابيع ودرجتى امتحانى الشهرين فيظهر المتوسط والمجموع الكلى حسب الدرجات العظمى المختارة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef7fd",
+  "theme_color": "#eef7fd",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
