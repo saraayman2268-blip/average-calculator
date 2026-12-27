@@ -145,7 +145,7 @@ render();
  tip.addEventListener('click',e=>{if(e.target===tip)closeTip()});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)closeTip()});
  const setTip=(title,steps,note)=>{const t=q('iosTipTitle'),l=q('iosTipList'),n=q('iosTipNote');if(t)t.textContent=title;if(l)l.innerHTML=steps.map(s=>'<li>'+s+'</li>').join('');if(n)n.textContent=note||'';openTip()};
- const isInApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|Twitter/i.test(navigator.userAgent);
+ const isInApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|Twitter|; wv\)|GSA\//i.test(navigator.userAgent);
  btn.onclick=async()=>{
   if(deferred){const p=deferred;deferred=null;try{const c=await p.prompt();const u=await p.userChoice;if(u&&u.outcome==='accepted')hide()}catch(e){}return}
   if(isInApp&&isIOS()){setTip('افتحوا اللينك في سفاري الأول',['دوسوا على زرار المشاركة أو النقط التلاتة فوق.','اختاروا «فتح في سفاري» أو «Open in Safari».','بعدها من سفاري: زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».'],'جوه فيسبوك وانستجرام مينفعش يتثبت على الشاشة الرئيسية، لازم في سفاري الأول. الحسبة نفسها شغالة من غير تثبيت.');return}
