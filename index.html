@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حساب المتوسط</title>
+<meta name="claude:search" content="حاسبة عربية سريعة لمتوسط درجات طالب واحد. تكتب مجموع الأسابيع ودرجتى امتحانى الشهرين فيظهر المتوسط والمجموع الكلى حسب الدرجات العظمى المختارة.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f9ff;--card:#fff;--ink:#0b1f45;--mute:#195ac9;--line:#d3e3f7;--main:#195ac9;--field:#fbfdff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-mode=dark]{color-scheme:dark;--bg:#081530;--card:#102249;--ink:#f4f9ff;--mute:#1dbfd8;--line:#24447f;--main:#fddb6f;--field:#0b1a3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px Cairo,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#195ac9,#1e7ed5 60%,#1dbfd8);border-radius:22px;padding:10px 18px;margin-bottom:10px;border-bottom:4px solid #fb9e03;box-shadow:0 8px 20px #0b1f4533}
+header h1{margin:0;color:#fff}
+header button#mode{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;flex:none;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.55);color:#fddb6f;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+input,select,button{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+input:focus,select:focus{outline:2px solid #fd5e03}
+input[readonly]{opacity:.8}
+button{cursor:pointer;border:0;border-radius:999px;font-weight:800;color:#0b1f45;background:#fb9e03}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid #fb9e03;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px #0b1f4514}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.head h2{margin:0;flex:1;color:var(--main)}
+.head button{min-height:46px}
+#out h2{font-size:17px;line-height:1.6;font-weight:800;margin:8px 0 0}
+#out .head h2{margin:0}
+#out label{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:15px;line-height:1.8;font-weight:600}
+#out input,#out select{font-size:16px;font-weight:700;height:44px;text-align:center;margin-bottom:6px}
+#out>h2{text-align:center;background:#195ac9;color:#fddb6f;border-radius:18px;padding:16px;margin:0 0 12px;font-size:20px}
+#out>button{width:100%;min-height:50px}
+button:active{background:#fd5e03}
+#out>h2{border:2px solid #fddb6f}
+.res{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;margin-top:8px}
+.res>div{display:flex;align-items:center;gap:8px}
+.sq{display:flex;align-items:center;justify-content:center;min-width:64px;height:56px;padding:0 8px;border-radius:14px;background:linear-gradient(135deg,#195ac9,#1e7ed5);border:3px solid #fddb6f;color:#fff;font-size:26px;font-weight:800}
+.res small{font-size:17px;font-weight:800;color:var(--mute)}
+</style>
+</head>
+<body><main>
+<header><h1 style="font-family:Cairo,Tahoma,sans-serif;font-weight:800;font-size:1.5rem">حساب المتوسط</h1><button id="mode" type="button"></button></header>
+<p style="text-align:center;font-weight:800;color:var(--mute);margin:0 0 12px">إعداد: أ/ سارة أيمن موسى <a href="https://www.facebook.com/share/1APZzmak7q/" target="_blank" rel="noopener" aria-label="صفحتي على فيسبوك" style="display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:30px;height:30px;margin-inline-start:6px;border:2px solid #1877f2;border-radius:50%;line-height:0"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877f2"/><path d="M13.4 24v-8.4h2.8l.5-3.5h-3.3V9.9c0-1 .5-1.9 2-1.9h1.5V5s-1.4-.2-2.7-.2c-2.7 0-4.4 1.6-4.4 4.6v2.7H6.8v3.5h3V24z" fill="#fff"/></svg></a></p>
+<section id="out"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const up=x=>Math.floor(x+.5+1e-9),show=x=>x===null?'':x;
+const num=x=>x==='غ'?0:+x;
+const el=(t,x)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;return e};
+const blankQ=()=>Object.fromEntries(['cl','hw','at','as','ex'].map(k=>[k,{list:'',sum:'',n:k==='ex'?'2':''}]));
+let q=blankQ();
+const latin=t=>t.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.');
+const parts=t=>latin(t).split(/[\s+,،]+/).filter(Boolean);
+function qavg(o,max){
+ const l=parts(o.list);
+ if(l.some(x=>x!=='غ'&&!(+x>=0&&+x<=max)))return {err:'كل درجة لازم تكون من 0 إلى '+max+' أو غ'};
+ const sum=l.length?l.reduce((a,x)=>a+num(x),0):o.sum===''?null:+latin(o.sum),n=+latin(o.n);
+ if(sum===null||!(n>0))return {sum,avg:null};
+ if(!(sum>=0&&sum<=max*n))return {sum,err:'المجموع أكبر من المسموح أو غير صحيح'};
+ return {sum,avg:up(sum/n)}}
+let M={hw:5,cl:5,at:5,as:10,ex:15,prep:false};
+try{M={...M,...JSON.parse(localStorage.getItem('maxes'))}}catch(e){}
+function renderQuick(){
+ if(M.as!==20)M.as=10;
+ const P=!!M.prep;
+ const full=M.cl+M.hw+M.at+M.as+M.ex,opts=el('div');
+ const stages=el('div');stages.className='head';
+ for(const [name,prep] of [['ابتدائى',false],['إعدادى',true]]){const b=el('button',name);b.type='button';b.style.flex='1';if(P!==prep){b.style.background='var(--card)';b.style.color='var(--ink)';b.style.border='2px solid var(--line)'}
+  b.onclick=()=>{M={hw:prep?10:5,cl:5,at:prep?10:5,as:prep?20:10,ex:15,prep};try{localStorage.setItem('maxes',JSON.stringify(M))}catch(e){}render()};stages.append(b)}
+ opts.append(stages);
+ for(const [k,name,list] of [['cl','الحصة',[5,10]],['hw','الواجب',[5,10]],['at','المواظبة والسلوك',[5,10]],['as','التقييم',[10,20]],['ex','امتحان الشهر',[15,20]]]){
+  if(P&&k==='cl')continue;
+  const l=el('label',name+' من'),x=el('select');x.append(...list.map(n=>new Option(n,n,false,M[k]===n)));x.style.width='90px';
+  x.onchange=()=>{M[k]=+x.value;try{localStorage.setItem('maxes',JSON.stringify(M))}catch(e){}render()};l.style.marginBottom='8px';l.append(x);opts.append(l)}
+ const total=el('h2'),boxes=[];
+ const update=()=>{const r=boxes.map(f=>f());total.textContent='المجموع الكلى: '+(r.every(x=>x[0]!==null)?r.reduce((a,x)=>a+x[0],0):'—')+' من '+r.reduce((a,x)=>a+x[1],0)};
+ const box=(o,title,max,auto,add)=>{const w=el('div'),out=el('div');out.className='res';
+  const field=(label,value,mode)=>{const l=el('label',label),i=el('input');i.type='text';i.inputMode=mode;i.value=value;i.style.width='100%';l.style.display='block';l.append(i);w.append(l);return i};
+  const head=el('div'),h=el('h2',title+' (من '+(add?2*max:max)+')');w.className=opts.className='card';head.className='head';head.append(h);w.append(head);
+  const list=field('أكتب الدرجات بينها مسافة أو +',o.list,'text'),sum=field('أو المجموع',o.sum,'decimal'),n=field('العدد',o.n,'numeric');
+  if(!auto){o.n='2';n.value=parts(o.list).length||'';n.readOnly=true}
+  w.append(out);
+  const calcBox=()=>{const r=qavg(o,max);if(parts(o.list).length)sum.value=r.sum===undefined?'':r.sum;sum.readOnly=!!parts(o.list).length;const m=add?2*max:max,v=r.err?null:add?r.sum??null:r.avg??null;const sq=(n,cap)=>{const d=el('div'),b=el('b',n===null?'—':n);b.className='sq';d.append(el('small',(cap||'المتوسط')+' :'),b);return d};
+   if(r.err)out.replaceChildren(el('p',r.err));else if(add)out.replaceChildren(sq(v===null?null:up(v/2),'متوسط'),sq(v,'مجموع'));else out.replaceChildren(sq(v));return [v,m]};
+  list.oninput=()=>{o.list=list.value;const c=parts(o.list).length;if(!auto)n.value=c||'';if(auto&&c){o.n=String(c);n.value=c}if(!c){o.sum='';sum.value='';if(auto){o.n='';n.value=''}}update()};
+  sum.oninput=()=>{o.sum=sum.value;update()};n.oninput=()=>{o.n=n.value;update()};
+  boxes.push(calcBox);return w};
+ const all=[box(q.cl,'الحصة',M.cl,true),box(q.hw,'الواجب',M.hw,true),box(q.at,'المواظبة والسلوك',M.at,true),box(q.as,'التقييمات',M.as,true),box(q.ex,'امتحانات الشهر',M.ex,false,P)];
+ if(P){all.shift();boxes.shift()}
+ const clear=el('button','مسح وبدء طالب جديد');clear.type='button';clear.onclick=()=>{q=blankQ();render()};
+ $('out').replaceChildren(opts,...all,total,clear);update()}
+function render(){renderQuick()}
+function theme(m){document.documentElement.dataset.mode=m;$('mode').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(m==='dark'?'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/>')+'</svg>';$('mode').setAttribute('aria-label',m==='dark'?'الوضع النهارى':'الوضع الليلى')}
+let mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+try{mode=localStorage.getItem('mode')||mode}catch(e){}
+theme(mode);
+$('mode').onclick=()=>{mode=mode==='dark'?'light':'dark';theme(mode);try{localStorage.setItem('mode',mode)}catch(e){}};
+render();
+</script>
+</body></html>
