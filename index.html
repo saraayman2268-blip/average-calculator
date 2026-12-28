@@ -61,6 +61,7 @@ button{cursor:pointer;border:0;border-radius:999px;font-weight:800;color:#1f1b33
 #iosTip ol{margin:0 0 10px;padding-inline-start:22px;font-size:.95rem;line-height:1.95}
 #iosTip p{margin:0 0 14px;font-size:.9rem;color:var(--mute);line-height:1.7}
 #iosTip .tip button{width:100%;padding:11px}
+.sav{margin:2px 0 14px;text-align:center;font-size:13px;font-weight:700;line-height:1.7;color:var(--mute)}
 </style>
 </head>
 <body><main>
@@ -87,20 +88,48 @@ function qavg(o,max){
  if(sum===null||!(n>0))return {sum,avg:null};
  if(!(sum>=0&&sum<=max*n))return {sum,err:'المجموع أكبر من المسموح أو غير صحيح'};
  return {sum,avg:up(sum/n)}}
-let M={hw:5,cl:5,at:5,as:10,ex:15,prep:false};
-try{M=Object.assign({},M,JSON.parse(localStorage.getItem('maxes')))}catch(e){}
+/* حفظ تلقائى: كل اللى بتكتبيه بيتحفظ على الموبايل ده، وكل مرحلة ليها مساحتها لوحدها */
+const SKEY='average-saved-v1';
+const DEF=prep=>({hw:prep?10:5,cl:5,at:prep?10:5,as:prep?20:10,ex:15,prep:!!prep});
+let canSave=true;
+const cleanBox=b=>{const o={list:'',sum:'',n:''};if(b&&typeof b==='object'){['list','sum','n'].forEach(k=>{if(typeof b[k]==='string')o[k]=b[k]})}return o};
+const cleanQ=x=>{const o=blankQ();if(x&&typeof x==='object'){['cl','hw','at','as','ex'].forEach(k=>{o[k]=cleanBox(x[k])});if(o.ex.n==='')o.ex.n='2'}return o};
+const cleanM=x=>{const m=DEF(x&&x.prep);if(x&&typeof x==='object'){['hw','cl','at','as','ex'].forEach(k=>{const v=+x[k];if(isFinite(v)&&v>=0&&v<=100)m[k]=v});m.prep=!!x.prep}return m};
+const readStore=()=>{let d=null;try{d=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){d=null}
+ if(!d||typeof d!=='object'||!d.s||typeof d.s!=='object')return null;
+ const o={cur:d.cur===1?1:0,s:{}};
+ ['0','1'].forEach(k=>{const x=d.s[k];if(x&&typeof x==='object')o.s[k]={q:cleanQ(x.q),M:cleanM(x.M)}});
+ return o};
+const store=readStore()||{cur:0,s:{}};
+let stage=store.cur;
+let M=store.s[stage]?store.s[stage].M:DEF(stage===1);
+if(store.s[stage])q=store.s[stage].q;
+if(!store.s[stage]){try{const old=JSON.parse(localStorage.getItem('maxes')||'null');if(old&&typeof old==='object'){M=cleanM(old);store.cur=M.prep?1:0}}catch(e){}}
+try{localStorage.setItem(SKEY+'-probe','1');localStorage.removeItem(SKEY+'-probe')}catch(e){canSave=false}
+const hadData=!!(store.s['0']||store.s['1']);
+const NO='المتصفح ده مش بيسمح بالحفظ — اكتبى الدرجات بورقة';
+let savMsg=canSave?(hadData?'الدرجات اللى كتبتيها محفوظة هنا ✓':'الدرجات بتتحفظ لوحدها على الموبايل ده ✓'):NO;
+const paintSav=()=>{const t=$('sav');if(t)t.textContent=savMsg};
+function save(){
+ const k=String(M.prep?1:0);store.cur=+k;store.s[k]={q:q,M:M};
+ let ok=true;try{localStorage.setItem(SKEY,JSON.stringify({v:1,cur:store.cur,s:store.s}))}catch(e){ok=false;canSave=false}
+ savMsg=ok?'اتحفظ ✓ الدرجات محفوظة على الموبايل':NO;
+ paintSav();
+ return ok}
 function renderQuick(){
  if(M.as!==20)M.as=10;
  const P=!!M.prep;
  const full=M.cl+M.hw+M.at+M.as+M.ex,opts=el('div');
  const stages=el('div');stages.className='head';
  for(const [name,prep] of [['ابتدائى',false],['إعدادى',true]]){const b=el('button',name);b.type='button';b.style.flex='1';if(P!==prep){b.style.background='var(--card)';b.style.color='var(--ink)';b.style.border='2px solid var(--line)'}
-  b.onclick=()=>{M={hw:prep?10:5,cl:5,at:prep?10:5,as:prep?20:10,ex:15,prep};try{localStorage.setItem('maxes',JSON.stringify(M))}catch(e){}render()};stages.append(b)}
+  b.onclick=()=>{if(!!M.prep===prep)return;save();const sk=String(prep?1:0);
+   if(store.s[sk]){M=store.s[sk].M;q=store.s[sk].q}else{M=DEF(prep);q=blankQ()}
+   save();render()};stages.append(b)}
  opts.append(stages);
  for(const [k,name,list] of [['cl','الحصة',[5,10]],['hw','الواجب',[5,10]],['at','المواظبة والسلوك',[5,10]],['as','التقييم',[10,20]],['ex','امتحان الشهر',[15,20]]]){
   if(P&&k==='cl')continue;
   const l=el('label',name+' من'),x=el('select');x.append(...list.map(n=>new Option(n,n,false,M[k]===n)));x.style.width='90px';
-  x.onchange=()=>{M[k]=+x.value;try{localStorage.setItem('maxes',JSON.stringify(M))}catch(e){}render()};l.style.marginBottom='8px';l.append(x);opts.append(l)}
+  x.onchange=()=>{M[k]=+x.value;save();render()};l.style.marginBottom='8px';l.append(x);opts.append(l)}
  const total=el('h2'),boxes=[];
  const update=()=>{const r=boxes.map(f=>f());total.textContent='المجموع الكلى: '+(r.every(x=>x[0]!==null)?r.reduce((a,x)=>a+x[0],0):'—')+' من '+r.reduce((a,x)=>a+x[1],0)};
  const box=(o,title,max,auto,add)=>{const w=el('div'),out=el('div');out.className='res';
@@ -111,19 +140,22 @@ function renderQuick(){
   w.append(out);
   const calcBox=()=>{const r=qavg(o,max);if(parts(o.list).length)sum.value=r.sum===undefined?'':r.sum;sum.readOnly=!!parts(o.list).length;const m=add?2*max:max,v=r.err?null:add?(r.sum===undefined?null:r.sum):(r.avg===undefined?null:r.avg);const sq=(n,cap)=>{const d=el('div'),b=el('b',n===null?'—':n);b.className='sq';d.append(el('small',(cap||'المتوسط')+' :'),b);return d};
    const setOut=n=>{while(out.firstChild)out.removeChild(out.firstChild);out.append(n)};if(r.err)setOut(el('p',r.err));else if(add)setOut(sq(v,'مجموع الشهرين'));else setOut(sq(v));return [v,m]};
-  list.oninput=()=>{o.list=list.value;const c=parts(o.list).length;if(!auto)n.value=c||'';if(auto&&c){o.n=String(c);n.value=c}if(!c){o.sum='';sum.value='';if(auto){o.n='';n.value=''}}update()};
-  sum.oninput=()=>{o.sum=sum.value;update()};n.oninput=()=>{o.n=n.value;update()};
+  list.oninput=()=>{o.list=list.value;const c=parts(o.list).length;if(!auto)n.value=c||'';if(auto&&c){o.n=String(c);n.value=c}if(!c){o.sum='';sum.value='';if(auto){o.n='';n.value=''}}update();save()};
+  sum.oninput=()=>{o.sum=sum.value;update();save()};n.oninput=()=>{o.n=n.value;update();save()};
   boxes.push(calcBox);return w};
  const all=[box(q.cl,'الحصة',M.cl,true),box(q.hw,'الواجب',M.hw,true),box(q.at,'المواظبة والسلوك',M.at,true),box(q.as,'التقييمات',M.as,true),box(q.ex,'امتحانات الشهر',M.ex,false,P)];
  if(P){all.shift();boxes.shift()}
- const clear=el('button','مسح وبدء طالب جديد');clear.type='button';clear.onclick=()=>{q=blankQ();render()};
- const kids=[opts].concat(all,[total,clear]),host=$('out');while(host.firstChild)host.removeChild(host.firstChild);kids.forEach(n=>host.append(n));update()}
+ const clear=el('button','مسح وبدء طالب جديد');clear.type='button';clear.onclick=()=>{q=blankQ();save();render()};
+ const sav=el('p',savMsg);sav.id='sav';sav.className='sav';sav.setAttribute('role','status');sav.setAttribute('aria-live','polite');
+ const kids=[opts].concat(all,[total,clear,sav]),host=$('out');while(host.firstChild)host.removeChild(host.firstChild);kids.forEach(n=>host.append(n));update()}
 function render(){renderQuick()}
 function theme(m){document.documentElement.dataset.mode=m;$('mode').innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(m==='dark'?'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/>')+'</svg>';$('mode').setAttribute('aria-label',m==='dark'?'الوضع النهارى':'الوضع الليلى')}
 let mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 try{mode=localStorage.getItem('mode')||mode}catch(e){}
 theme(mode);
 $('mode').onclick=()=>{mode=mode==='dark'?'light':'dark';theme(mode);try{localStorage.setItem('mode',mode)}catch(e){}};
+addEventListener('pagehide',()=>{try{save()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{save()}catch(e){}}});
 render();
 </script>
 <script>
