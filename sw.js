@@ -1,5 +1,5 @@
 /* Average — offline app shell. Bump VERSION when the app files change. */
-const VERSION = 'average-shell-v8';
+const VERSION = 'average-shell-v9';
 const PREFIX = 'average-shell-';
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Poppins:wght@800&display=swap';
 const SHELL = [

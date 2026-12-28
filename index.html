@@ -74,20 +74,22 @@ button{cursor:pointer;border:0;border-radius:999px;font-weight:800;color:#1f1b33
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const up=x=>Math.floor(x+.5+1e-9),show=x=>x===null?'':x;
+const r2=x=>Math.round(x*100)/100,show=x=>x===null||x===undefined?'':typeof x==='number'?String(r2(x)):String(x);
 const num=x=>x==='غ'?0:+x;
 const el=(t,x)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;return e};
 const blankQ=()=>{const o={};['cl','hw','at','as','ex'].forEach(k=>{o[k]={list:'',sum:'',n:k==='ex'?'2':''}});return o};
 let q=blankQ();
-const latin=t=>t.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.');
+const latin=t=>String(t).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/٫/g,'.');
+const one=t=>latin(t).replace(/[،,]/g,'.').trim();
 const parts=t=>latin(t).split(/[\s+,،]+/).filter(Boolean);
 function qavg(o,max){
  const l=parts(o.list);
  if(l.some(x=>x!=='غ'&&!(+x>=0&&+x<=max)))return {err:'كل درجة لازم تكون من 0 إلى '+max+' أو غ'};
- const sum=l.length?l.reduce((a,x)=>a+num(x),0):o.sum===''?null:+latin(o.sum),n=+latin(o.n);
+ const raw=l.length?l.reduce((a,x)=>a+num(x),0):o.sum===''?null:+one(o.sum),n=+one(o.n);
+ const sum=raw===null||isNaN(raw)?null:r2(raw);
  if(sum===null||!(n>0))return {sum,avg:null};
  if(!(sum>=0&&sum<=max*n))return {sum,err:'المجموع أكبر من المسموح أو غير صحيح'};
- return {sum,avg:up(sum/n)}}
+ return {sum,avg:r2(sum/n)}}
 /* حفظ تلقائى: كل اللى بتكتبيه بيتحفظ على الموبايل ده، وكل مرحلة ليها مساحتها لوحدها */
 const SKEY='average-saved-v1';
 const DEF=prep=>({hw:prep?10:5,cl:5,at:prep?10:5,as:prep?20:10,ex:15,prep:!!prep});
@@ -131,14 +133,14 @@ function renderQuick(){
   const l=el('label',name+' من'),x=el('select');x.append(...list.map(n=>new Option(n,n,false,M[k]===n)));x.style.width='90px';
   x.onchange=()=>{M[k]=+x.value;save();render()};l.style.marginBottom='8px';l.append(x);opts.append(l)}
  const total=el('h2'),boxes=[];
- const update=()=>{const r=boxes.map(f=>f());total.textContent='المجموع الكلى: '+(r.every(x=>x[0]!==null)?r.reduce((a,x)=>a+x[0],0):'—')+' من '+r.reduce((a,x)=>a+x[1],0)};
+ const update=()=>{const r=boxes.map(f=>f());total.textContent='المجموع الكلى: '+(r.every(x=>x[0]!==null)?r2(r.reduce((a,x)=>a+x[0],0)):'—')+' من '+r.reduce((a,x)=>a+x[1],0)};
  const box=(o,title,max,auto,add)=>{const w=el('div'),out=el('div');out.className='res';
   const field=(label,value,mode)=>{const l=el('label',label),i=el('input');i.type='text';i.inputMode=mode;i.value=value;i.style.width='100%';l.style.display='block';l.append(i);w.append(l);return i};
   const head=el('div'),h=el('h2',title+' (من '+(add?2*max:max)+')');w.className=opts.className='card';head.className='head';head.append(h);w.append(head);
   const list=field('أكتب الدرجات بينها مسافة أو +',o.list,'text'),sum=field('أو المجموع',o.sum,'decimal'),n=field('العدد',o.n,'numeric');
   if(!auto){o.n='2';n.value=parts(o.list).length||'';n.readOnly=true}
   w.append(out);
-  const calcBox=()=>{const r=qavg(o,max);if(parts(o.list).length)sum.value=r.sum===undefined?'':r.sum;sum.readOnly=!!parts(o.list).length;const m=add?2*max:max,v=r.err?null:add?(r.sum===undefined?null:r.sum):(r.avg===undefined?null:r.avg);const sq=(n,cap)=>{const d=el('div'),b=el('b',n===null?'—':n);b.className='sq';d.append(el('small',(cap||'المتوسط')+' :'),b);return d};
+  const calcBox=()=>{const r=qavg(o,max);if(parts(o.list).length)sum.value=r.sum==null?'':r.sum;sum.readOnly=!!parts(o.list).length;const m=add?2*max:max,v=r.err?null:add?(r.sum===undefined?null:r.sum):(r.avg===undefined?null:r.avg);const sq=(n,cap)=>{const d=el('div'),b=el('b',n===null?'—':show(n));b.className='sq';d.append(el('small',(cap||'المتوسط')+' :'),b);return d};
    const setOut=n=>{while(out.firstChild)out.removeChild(out.firstChild);out.append(n)};if(r.err)setOut(el('p',r.err));else if(add)setOut(sq(v,'مجموع الشهرين'));else setOut(sq(v));return [v,m]};
   list.oninput=()=>{o.list=list.value;const c=parts(o.list).length;if(!auto)n.value=c||'';if(auto&&c){o.n=String(c);n.value=c}if(!c){o.sum='';sum.value='';if(auto){o.n='';n.value=''}}update();save()};
   sum.oninput=()=>{o.sum=sum.value;update();save()};n.oninput=()=>{o.n=n.value;update();save()};
